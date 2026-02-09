@@ -1,0 +1,235 @@
+Create a 2D mobile rage platformer game using React Native with Expo, optimized for Android, played in LANDSCAPE mode.
+
+🧠 CORE GAME CONCEPT
+
+A precision rage platformer inspired by classic platformers (left, right, jump) but with modern twists.
+
+The game is endless by design, but presented as levels for progression and motivation.
+
+Difficulty increases infinitely.
+
+Game must feel brutal but fair.
+
+👤 PLAYER CHARACTER
+
+Character is a stylized 2D ball with a face (no realistic rolling physics).
+
+Movement is arcade-style, NOT real-world physics.
+
+Simple expressions:
+
+Idle
+
+Falling
+
+Death
+
+Character hitbox is fixed and predictable.
+
+🎮 CONTROLS
+
+Touch controls only (mobile):
+
+Left button
+
+Right button
+
+Jump button
+
+Controls are played in LANDSCAPE orientation.
+
+Controls must feel tight, deterministic, and responsive.
+
+❌ PHYSICS RULES (IMPORTANT)
+
+NO heavy physics engines (no Box2D, no Matter.js).
+
+Use light, manual physics:
+
+Constant gravity
+
+Fixed jump impulse
+
+Simple horizontal velocity
+
+Tile-based collision (AABB)
+
+NO slopes.
+
+NO realistic rolling.
+
+Player must always feel fully in control.
+
+🧩 CORE GAME MODIFIERS (ALL INCLUDED IN ONE GAME)
+
+Each level enables one or more modifiers:
+
+1️⃣ Ground Is Temporary
+
+Platforms disappear after the player touches them.
+
+Visual decay (cracks → fade → gone).
+
+2️⃣ Jump Late
+
+Jump input triggers after a delay (e.g. 0.3–0.6 seconds).
+
+Delay can change per level.
+
+3️⃣ No Floor
+
+No permanent ground.
+
+Player must rely only on platforms.
+
+Falling off screen = death.
+
+4️⃣ Every Button Lies
+
+Controls are remapped per level.
+
+Example: jump may be swipe, tap, or swapped with movement.
+
+Player is always warned before level starts.
+
+Modifiers are config-driven, not hardcoded.
+
+🧱 LEVEL & ENDLESS DESIGN
+
+The game is technically endless, but divided into levels.
+
+Each level:
+
+Has increasing difficulty
+
+Introduces or combines modifiers
+
+Has a clear start and end
+
+Endless mode continues generating harder sections infinitely.
+
+🚩 CHECKPOINT SYSTEM
+
+Each level contains 2–3 checkpoints.
+
+When player dies:
+
+Option to watch a rewarded ad to respawn at last checkpoint.
+
+If ad is skipped → restart level.
+
+Checkpoints must be deterministic (same outcome every retry).
+
+📏 DISTANCE & PROGRESSION
+
+Track:
+
+Distance covered
+
+Current level
+
+Best run
+
+Show distance meter on UI.
+
+Distance is used for:
+
+Progress tracking
+
+Rewards
+
+Player motivation
+
+🪙 COINS & ECONOMY
+
+Coins are collected during gameplay.
+
+Coins persist across runs.
+
+Coins are used in the store.
+
+🛒 STORE SYSTEM
+
+Store allows buying cosmetic skins only:
+
+Fire ball
+
+Ice ball
+
+Neon ball
+
+Stylish ball, etc.
+
+Skins do NOT affect gameplay or hitbox.
+
+Store UI is simple, modern, and mobile-friendly.
+
+💰 MONETIZATION (REWARDED ADS ONLY)
+
+NO forced ads.
+
+Rewarded ads are used for:
+
+Revive at checkpoint
+
+Continue run
+
+Temporary assistance (slow motion, preview platforms)
+
+Ads must feel like help, not punishment.
+
+🎨 VISUAL STYLE
+
+2D flat art style
+
+High contrast colors
+
+Clean, readable platforms
+
+Minimal background distractions
+
+Subtle screen shake on death
+
+Satisfying particle effects on:
+
+Death
+
+Coin collection
+
+Checkpoint activation
+
+🧱 ARCHITECTURE (IMPORTANT)
+
+Modular & maintainable architecture:
+
+Level configs via JSON
+
+Modifier system via flags
+
+Easy to add new modifiers or levels later
+
+Clean separation:
+
+Game loop
+
+Physics
+
+Input
+
+UI
+
+Ads
+
+Store
+
+🎯 GOAL
+
+Create a polished, rage-inducing, endlessly replayable mobile platformer that:
+
+Is easy to extend
+
+Runs smoothly on low-end Android devices
+
+Monetizes ethically with rewarded ads
+
+Feels fair, even when brutal
