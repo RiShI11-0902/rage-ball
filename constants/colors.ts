@@ -1,12 +1,28 @@
-// template
-const tintColorLight = "#2f95dc";
-
 export default {
+  background: '#0B0E18',
+  backgroundLight: '#131830',
+  surface: '#1A2040',
+  surfaceLight: '#242E55',
+  primary: '#FF4D4D',
+  primaryDark: '#CC2222',
+  accent: '#00E5FF',
+  accentDark: '#00A8BB',
+  gold: '#FFD700',
+  goldDark: '#B8960F',
+  success: '#00FF88',
+  danger: '#FF0066',
+  warning: '#FF9500',
+  text: '#FFFFFF',
+  textSecondary: '#8892B0',
+  textDim: '#4A5570',
+  platformNormal: '#00D4FF',
+  platformTemporary: '#FF6B35',
+  platformFloor: '#1A3A5C',
   light: {
-    text: "#000",
-    background: "#fff",
-    tint: tintColorLight,
-    tabIconDefault: "#ccc",
-    tabIconSelected: tintColorLight,
+    text: '#FFFFFF',
+    background: '#0B0E18',
+    tint: '#00E5FF',
+    tabIconDefault: '#4A5570',
+    tabIconSelected: '#00E5FF',
   },
 };
