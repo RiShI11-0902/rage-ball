@@ -5,17 +5,61 @@ import {
 import { router, useLocalSearchParams } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { LinearGradient } from 'expo-linear-gradient';
-import { Ionicons } from '@expo/vector-icons';
+import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import PlayerBall from '@/components/PlayerBall';
 import {
-  PLAYER_SIZE, PLATFORM_HEIGHT, COIN_SIZE, GameWorld, InputState, SKINS,
+  PLAYER_SIZE, PLATFORM_HEIGHT, COIN_SIZE, SPIKE_WIDTH, SPIKE_HEIGHT, SAW_SIZE,
+  GameWorld, InputState, SKINS,
 } from '@/game/types';
 import { getLevelConfig, getModifierDescription, hasActiveModifiers } from '@/game/levels';
 import { createWorld, tickWorld, respawnAtCheckpoint, restartLevel } from '@/game/engine';
 import { loadGameData, saveGameData } from '@/lib/gameStorage';
 import Colors from '@/constants/colors';
+
+const SpikeView = React.memo(function SpikeView({ x, y, w, h, onCeiling }: { x: number; y: number; w: number; h: number; onCeiling: boolean }) {
+  if (onCeiling) {
+    return (
+      <View style={{
+        position: 'absolute', left: x, top: y,
+        width: 0, height: 0,
+        borderLeftWidth: w / 2, borderRightWidth: w / 2,
+        borderTopWidth: h,
+        borderLeftColor: 'transparent', borderRightColor: 'transparent',
+        borderTopColor: '#FF0055',
+      }} />
+    );
+  }
+  return (
+    <View style={{
+      position: 'absolute', left: x, top: y,
+      width: 0, height: 0,
+      borderLeftWidth: w / 2, borderRightWidth: w / 2,
+      borderBottomWidth: h,
+      borderLeftColor: 'transparent', borderRightColor: 'transparent',
+      borderBottomColor: '#FF0055',
+    }} />
+  );
+});
+
+const SawView = React.memo(function SawView({ x, y, size }: { x: number; y: number; size: number }) {
+  return (
+    <View style={{
+      position: 'absolute',
+      left: x - size / 2, top: y - size / 2,
+      width: size, height: size,
+      borderRadius: size / 2,
+      backgroundColor: '#FF2244',
+      borderWidth: 2,
+      borderColor: '#FF5577',
+      alignItems: 'center',
+      justifyContent: 'center',
+    }}>
+      <MaterialCommunityIcons name="close-thick" size={size * 0.55} color="rgba(255,255,255,0.7)" />
+    </View>
+  );
+});
 
 export default function GameScreen() {
   const { level: lp } = useLocalSearchParams<{ level: string }>();
@@ -130,13 +174,19 @@ export default function GameScreen() {
     return <View style={[styles.container, { backgroundColor: Colors.background }]}><StatusBar hidden /></View>;
   }
 
-  const viewL = w.cameraX - 60;
-  const viewR = w.cameraX + gameWidth + 60;
+  const viewL = w.cameraX - 80;
+  const viewR = w.cameraX + gameWidth + 80;
   const visPlatforms = w.platforms.filter(p => p.visible && p.x + p.width > viewL && p.x < viewR);
   const visCoins = w.coins.filter(c => !c.collected && c.x > viewL - 20 && c.x < viewR + 20);
   const visCheckpoints = w.checkpoints.filter(cp => cp.x > viewL - 20 && cp.x < viewR + 20);
+  const visSpikes = w.spikes.filter(s => s.x > viewL - 20 && s.x < viewR + 20);
+  const visSaws = w.saws.filter(s => s.x > viewL - 30 && s.x < viewR + 30);
   const config = getLevelConfig(currentLevelRef.current);
   const modDesc = getModifierDescription(w.modifiers);
+  const hasWarnings = hasActiveModifiers(w.modifiers);
+  const obstacleWarning = (config.spikeChance > 0 || config.sawChance > 0)
+    ? (hasWarnings ? modDesc + '\nWatch for spikes & saws!' : 'Watch for spikes & saws!')
+    : modDesc;
 
   return (
     <View style={styles.container}>
@@ -160,12 +210,24 @@ export default function GameScreen() {
                 width: p.width,
                 height: PLATFORM_HEIGHT,
                 opacity: p.opacity,
-                backgroundColor: p.type === 'temporary'
-                  ? (p.touched ? Colors.warning : Colors.platformTemporary)
-                  : (p.id.startsWith('f') ? Colors.platformFloor : Colors.platformNormal),
+                backgroundColor: p.moving
+                  ? '#AA44FF'
+                  : p.type === 'temporary'
+                    ? (p.touched ? Colors.warning : Colors.platformTemporary)
+                    : (p.id.startsWith('f') ? Colors.platformFloor : Colors.platformNormal),
                 borderRadius: p.id.startsWith('f') ? 0 : 4,
+                borderWidth: p.moving ? 1 : 0,
+                borderColor: p.moving ? '#CC77FF' : 'transparent',
               },
             ]} />
+          ))}
+
+          {visSpikes.map(s => (
+            <SpikeView key={s.id} x={s.x} y={s.y} w={s.width} h={s.height} onCeiling={s.onCeiling} />
+          ))}
+
+          {visSaws.map(s => (
+            <SawView key={s.id} x={s.x} y={s.y} size={s.size} />
           ))}
 
           {visCoins.map(c => (
@@ -269,7 +331,7 @@ export default function GameScreen() {
           <View style={styles.overlayBox}>
             <Text style={styles.overlayTitle}>{config.name}</Text>
             <Ionicons name="warning" size={28} color={Colors.warning} />
-            <Text style={styles.modText}>{modDesc}</Text>
+            <Text style={styles.modText}>{obstacleWarning}</Text>
             <Text style={styles.overlaySubtext}>Starting in {Math.ceil(w.warningTimer)}...</Text>
           </View>
         </View>

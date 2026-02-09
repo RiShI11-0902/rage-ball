@@ -1,29 +1,47 @@
 import {
   PlayerState, PlatformData, CoinData, CheckpointData, Particle,
+  SpikeData, SawData,
   InputState, LevelConfig, LevelData, GameWorld, Modifiers,
   GRAVITY, JUMP_VELOCITY, MOVE_SPEED, MAX_FALL_SPEED,
   PLAYER_SIZE, PLATFORM_HEIGHT, COIN_SIZE, DECAY_DURATION,
+  SPIKE_WIDTH, SPIKE_HEIGHT, SAW_SIZE,
 } from './types';
 import { hasActiveModifiers } from './levels';
 
 let _id = 0;
 function uid(p: string) { return `${p}${_id++}`; }
 
+function makePlatform(
+  id: string, x: number, y: number, w: number,
+  type: 'normal' | 'temporary',
+  moving: boolean, moveRange: number, moveSpeed: number,
+): PlatformData {
+  return {
+    id, x, y, width: w, height: PLATFORM_HEIGHT, type,
+    touched: false, decayTimer: 0, visible: true, opacity: 1,
+    moving,
+    moveMinY: moving ? y - moveRange : y,
+    moveMaxY: moving ? y + moveRange : y,
+    moveSpeed: moving ? moveSpeed : 0,
+    moveDir: moving ? 1 : 0,
+  };
+}
+
 export function generateLevel(config: LevelConfig, gameHeight: number): LevelData {
   _id = 0;
   const platforms: PlatformData[] = [];
   const coins: CoinData[] = [];
   const checkpoints: CheckpointData[] = [];
+  const spikes: SpikeData[] = [];
+  const saws: SawData[] = [];
 
   const spawnY = gameHeight * 0.6;
 
-  platforms.push({
-    id: uid('s'), x: 0, y: spawnY, width: 160, height: PLATFORM_HEIGHT,
-    type: 'normal', touched: false, decayTimer: 0, visible: true, opacity: 1,
-  });
+  platforms.push(makePlatform(uid('s'), 0, spawnY, 140, 'normal', false, 0, 0));
 
-  let cx = 160;
+  let cx = 140;
   let cy = spawnY;
+  let platIndex = 0;
 
   while (cx < config.length - 200) {
     const gap = config.minGap + Math.random() * (config.maxGap - config.minGap);
@@ -33,32 +51,88 @@ export function generateLevel(config: LevelConfig, gameHeight: number): LevelDat
     cy = Math.max(70, Math.min(gameHeight - 55, cy));
     const w = config.minPlatformWidth + Math.random() * (config.maxPlatformWidth - config.minPlatformWidth);
 
-    platforms.push({
-      id: uid('p'), x: cx, y: cy, width: w, height: PLATFORM_HEIGHT,
-      type: config.modifiers.temporaryGround ? 'temporary' : 'normal',
-      touched: false, decayTimer: 0, visible: true, opacity: 1,
-    });
+    const isMoving = Math.random() < config.movingPlatformChance;
+    const moveRange = 25 + Math.random() * 35;
+    const moveSpeed = 40 + Math.random() * 50;
+
+    const platType = config.modifiers.temporaryGround ? 'temporary' : 'normal';
+    platforms.push(makePlatform(uid('p'), cx, cy, w, platType, isMoving, moveRange, moveSpeed));
+
+    if (Math.random() < config.spikeChance && w > 50) {
+      const numSpikes = 1 + Math.floor(Math.random() * Math.min(3, Math.floor(w / 30)));
+      const spacing = w / (numSpikes + 1);
+      for (let si = 0; si < numSpikes; si++) {
+        const sx = cx + spacing * (si + 1) - SPIKE_WIDTH / 2;
+        spikes.push({
+          id: uid('sp'), x: sx, y: cy - SPIKE_HEIGHT,
+          width: SPIKE_WIDTH, height: SPIKE_HEIGHT, onCeiling: false,
+        });
+      }
+    }
+
+    if (Math.random() < config.ceilingSpikeChance && platIndex > 2) {
+      const csx = cx + Math.random() * (w - SPIKE_WIDTH);
+      spikes.push({
+        id: uid('cs'), x: csx, y: 10 + Math.random() * 40,
+        width: SPIKE_WIDTH, height: SPIKE_HEIGHT, onCeiling: true,
+      });
+    }
+
+    if (Math.random() < config.sawChance && platIndex > 0) {
+      const sawX = cx - gap / 2;
+      const sawMinY = Math.min(cy, spawnY) - 30;
+      const sawMaxY = Math.max(cy, spawnY) + 30;
+      const clampedMin = Math.max(50, sawMinY);
+      const clampedMax = Math.min(gameHeight - 30, sawMaxY);
+      if (clampedMax - clampedMin > 40) {
+        saws.push({
+          id: uid('sw'), x: sawX,
+          y: (clampedMin + clampedMax) / 2,
+          minY: clampedMin, maxY: clampedMax,
+          speed: 60 + Math.random() * 80,
+          size: SAW_SIZE,
+          direction: Math.random() > 0.5 ? 1 : -1,
+          angle: 0,
+        });
+      }
+    }
 
     if (Math.random() < config.coinChance) {
-      coins.push({ id: uid('c'), x: cx + w / 2, y: cy - 32, collected: false });
+      let coinY = cy - 34;
+      const hasSpikeHere = spikes.some(s =>
+        !s.onCeiling && Math.abs(s.x + s.width / 2 - (cx + w / 2)) < 20 && Math.abs(s.y - coinY) < 20
+      );
+      if (!hasSpikeHere) {
+        coins.push({ id: uid('c'), x: cx + w / 2, y: coinY, collected: false });
+      }
     }
+
     cx += w;
+    platIndex++;
   }
 
-  platforms.push({
-    id: uid('e'), x: config.length - 160, y: gameHeight * 0.6, width: 160,
-    height: PLATFORM_HEIGHT, type: 'normal', touched: false, decayTimer: 0,
-    visible: true, opacity: 1,
-  });
+  platforms.push(makePlatform(uid('e'), config.length - 140, gameHeight * 0.6, 140, 'normal', false, 0, 0));
 
   if (!config.modifiers.noFloor) {
     const segs = Math.ceil(config.length / 250);
     for (let i = 0; i < segs; i++) {
-      platforms.push({
-        id: uid('f'), x: i * 250, y: gameHeight - PLATFORM_HEIGHT, width: 252,
-        height: PLATFORM_HEIGHT, type: 'normal', touched: false, decayTimer: 0,
-        visible: true, opacity: 1,
-      });
+      platforms.push(makePlatform(uid('f'), i * 250, gameHeight - PLATFORM_HEIGHT, 252, 'normal', false, 0, 0));
+    }
+
+    if (config.spikeChance > 0) {
+      for (let fx = 300; fx < config.length - 300; fx += 180 + Math.random() * 220) {
+        if (Math.random() < config.spikeChance * 0.6) {
+          const numFloorSpikes = 1 + Math.floor(Math.random() * 2);
+          for (let fi = 0; fi < numFloorSpikes; fi++) {
+            spikes.push({
+              id: uid('fs'),
+              x: fx + fi * (SPIKE_WIDTH + 4),
+              y: gameHeight - PLATFORM_HEIGHT - SPIKE_HEIGHT,
+              width: SPIKE_WIDTH, height: SPIKE_HEIGHT, onCeiling: false,
+            });
+          }
+        }
+      }
     }
   }
 
@@ -77,7 +151,7 @@ export function generateLevel(config: LevelConfig, gameHeight: number): LevelDat
     });
   }
 
-  return { platforms, coins, checkpoints, spawnX: 80, spawnY: spawnY - PLAYER_SIZE / 2 - 2 };
+  return { platforms, coins, checkpoints, spikes, saws, spawnX: 70, spawnY: spawnY - PLAYER_SIZE / 2 - 2 };
 }
 
 export function createWorld(config: LevelConfig, gameHeight: number, skinColor: string): GameWorld {
@@ -88,6 +162,7 @@ export function createWorld(config: LevelConfig, gameHeight: number, skinColor: 
       vx: 0, vy: 0, grounded: false, alive: true, expression: 'idle',
     },
     platforms: ld.platforms, coins: ld.coins, checkpoints: ld.checkpoints,
+    spikes: ld.spikes, saws: ld.saws,
     particles: [], cameraX: 0,
     status: hasActiveModifiers(config.modifiers) ? 'warning' : 'playing',
     shakeX: 0, shakeY: 0, shakeTimer: 0,
@@ -113,11 +188,23 @@ export function tickWorld(world: GameWorld, input: InputState, dt: number): {
   if (world.status !== 'playing') {
     updateParticles(world.particles, dt);
     updateShake(world, dt);
+    updateSaws(world.saws, dt);
     return { died: false, completed: false, coinsGained: 0 };
   }
 
   const p = world.player;
   let coinsGained = 0;
+
+  for (const pl of world.platforms) {
+    if (pl.moving && pl.visible) {
+      const prevY = pl.y;
+      pl.y += pl.moveSpeed * pl.moveDir * dt;
+      if (pl.y <= pl.moveMinY) { pl.y = pl.moveMinY; pl.moveDir = 1; }
+      if (pl.y >= pl.moveMaxY) { pl.y = pl.moveMaxY; pl.moveDir = -1; }
+    }
+  }
+
+  updateSaws(world.saws, dt);
 
   let mLeft = input.left;
   let mRight = input.right;
@@ -165,16 +252,18 @@ export function tickWorld(world: GameWorld, input: InputState, dt: number): {
 
   p.grounded = false;
   const hs = PLAYER_SIZE / 2;
+  let landedPlatform: PlatformData | null = null;
 
   for (const pl of world.platforms) {
     if (!pl.visible) continue;
     const pL = p.x - hs, pR = p.x + hs;
     const pB = p.y + hs, prevB = p.prevY + hs;
     if (pR <= pl.x || pL >= pl.x + pl.width) continue;
-    if (prevB <= pl.y + 2 && pB >= pl.y && p.vy >= 0) {
+    if (prevB <= pl.y + 4 && pB >= pl.y && p.vy >= 0) {
       p.y = pl.y - hs;
       p.vy = 0;
       p.grounded = true;
+      landedPlatform = pl;
       if (pl.type === 'temporary' && !pl.touched) {
         pl.touched = true;
         pl.decayTimer = 0;
@@ -183,7 +272,46 @@ export function tickWorld(world: GameWorld, input: InputState, dt: number): {
     }
   }
 
+  if (p.grounded && landedPlatform && landedPlatform.moving) {
+    p.y = landedPlatform.y - hs;
+  }
+
   p.expression = p.grounded ? 'idle' : (p.vy > 80 ? 'falling' : 'idle');
+
+  const killPlayer = () => {
+    p.alive = false;
+    p.expression = 'death';
+    world.status = 'dead';
+    world.shakeTimer = 0.3;
+    world.particles.push(...deathParticles(p.x, p.y, world.skinColor));
+  };
+
+  for (const spike of world.spikes) {
+    const spikeL = spike.x + 2;
+    const spikeR = spike.x + spike.width - 2;
+    const spikeT = spike.y + 3;
+    const spikeB = spike.y + spike.height;
+
+    const pL = p.x - hs + 3;
+    const pR = p.x + hs - 3;
+    const pT = p.y - hs + 3;
+    const pB = p.y + hs - 3;
+
+    if (pR > spikeL && pL < spikeR && pB > spikeT && pT < spikeB) {
+      killPlayer();
+      return { died: true, completed: false, coinsGained };
+    }
+  }
+
+  for (const saw of world.saws) {
+    const dx = p.x - saw.x;
+    const dy = p.y - saw.y;
+    const dist = Math.sqrt(dx * dx + dy * dy);
+    if (dist < (PLAYER_SIZE + saw.size) / 2 - 5) {
+      killPlayer();
+      return { died: true, completed: false, coinsGained };
+    }
+  }
 
   for (const c of world.coins) {
     if (c.collected) continue;
@@ -207,11 +335,7 @@ export function tickWorld(world: GameWorld, input: InputState, dt: number): {
   world.distance = Math.max(world.distance, p.x);
 
   if (p.y > world.gameHeight + 60) {
-    p.alive = false;
-    p.expression = 'death';
-    world.status = 'dead';
-    world.shakeTimer = 0.3;
-    world.particles.push(...deathParticles(p.x, Math.min(p.y, world.gameHeight), world.skinColor));
+    killPlayer();
     return { died: true, completed: false, coinsGained };
   }
 
@@ -234,6 +358,15 @@ export function tickWorld(world: GameWorld, input: InputState, dt: number): {
   return { died: false, completed: false, coinsGained };
 }
 
+function updateSaws(saws: SawData[], dt: number) {
+  for (const saw of saws) {
+    saw.y += saw.speed * saw.direction * dt;
+    if (saw.y <= saw.minY) { saw.y = saw.minY; saw.direction = 1; }
+    if (saw.y >= saw.maxY) { saw.y = saw.maxY; saw.direction = -1; }
+    saw.angle += 300 * dt;
+  }
+}
+
 function updateParticles(particles: Particle[], dt: number) {
   for (let i = particles.length - 1; i >= 0; i--) {
     const pp = particles[i];
@@ -249,8 +382,8 @@ function updateParticles(particles: Particle[], dt: number) {
 function updateShake(world: GameWorld, dt: number) {
   if (world.shakeTimer > 0) {
     world.shakeTimer -= dt;
-    world.shakeX = (Math.random() - 0.5) * 10;
-    world.shakeY = (Math.random() - 0.5) * 10;
+    world.shakeX = (Math.random() - 0.5) * 12;
+    world.shakeY = (Math.random() - 0.5) * 12;
   } else {
     world.shakeX = 0;
     world.shakeY = 0;
@@ -259,11 +392,11 @@ function updateShake(world: GameWorld, dt: number) {
 
 function deathParticles(x: number, y: number, color: string): Particle[] {
   const ps: Particle[] = [];
-  for (let i = 0; i < 14; i++) {
-    const a = (Math.PI * 2 * i) / 14;
-    const sp = 80 + Math.random() * 180;
+  for (let i = 0; i < 16; i++) {
+    const a = (Math.PI * 2 * i) / 16;
+    const sp = 90 + Math.random() * 200;
     ps.push({
-      id: uid('d'), x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 120,
+      id: uid('d'), x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 130,
       color: [color, '#FF4444', '#FFD700', '#FF0066'][Math.floor(Math.random() * 4)],
       opacity: 1, size: 3 + Math.random() * 5, life: 0, maxLife: 0.5 + Math.random() * 0.4,
     });
@@ -317,6 +450,8 @@ export function restartLevel(world: GameWorld, config: LevelConfig) {
   world.platforms = ld.platforms;
   world.coins = ld.coins;
   world.checkpoints = ld.checkpoints;
+  world.spikes = ld.spikes;
+  world.saws = ld.saws;
   world.particles = [];
   world.cameraX = 0;
   world.status = 'playing';

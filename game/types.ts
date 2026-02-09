@@ -6,6 +6,9 @@ export const MOVE_SPEED = 250;
 export const MAX_FALL_SPEED = 800;
 export const COIN_SIZE = 16;
 export const DECAY_DURATION = 1.0;
+export const SPIKE_WIDTH = 14;
+export const SPIKE_HEIGHT = 16;
+export const SAW_SIZE = 22;
 
 export interface PlayerState {
   x: number;
@@ -30,6 +33,32 @@ export interface PlatformData {
   decayTimer: number;
   visible: boolean;
   opacity: number;
+  moving: boolean;
+  moveMinY: number;
+  moveMaxY: number;
+  moveSpeed: number;
+  moveDir: number;
+}
+
+export interface SpikeData {
+  id: string;
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+  onCeiling: boolean;
+}
+
+export interface SawData {
+  id: string;
+  x: number;
+  y: number;
+  minY: number;
+  maxY: number;
+  speed: number;
+  size: number;
+  direction: number;
+  angle: number;
 }
 
 export interface CoinData {
@@ -89,12 +118,18 @@ export interface LevelConfig {
   verticalVariation: number;
   coinChance: number;
   checkpointCount: number;
+  spikeChance: number;
+  sawChance: number;
+  movingPlatformChance: number;
+  ceilingSpikeChance: number;
 }
 
 export interface LevelData {
   platforms: PlatformData[];
   coins: CoinData[];
   checkpoints: CheckpointData[];
+  spikes: SpikeData[];
+  saws: SawData[];
   spawnX: number;
   spawnY: number;
 }
@@ -104,6 +139,8 @@ export interface GameWorld {
   platforms: PlatformData[];
   coins: CoinData[];
   checkpoints: CheckpointData[];
+  spikes: SpikeData[];
+  saws: SawData[];
   particles: Particle[];
   cameraX: number;
   status: 'warning' | 'playing' | 'dead' | 'completed';
