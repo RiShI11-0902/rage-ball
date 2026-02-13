@@ -6,6 +6,7 @@ export interface GameData {
   highestLevel: number;
   ownedSkins: string[];
   equippedSkin: string;
+  lastDailyReward?: number; // 👈 ADD THIS
 }
 
 const KEY = '@rageball_data';
@@ -30,4 +31,23 @@ export async function saveGameData(updates: Partial<GameData>): Promise<void> {
   const current = await loadGameData();
   const updated = { ...current, ...updates };
   await AsyncStorage.setItem(KEY, JSON.stringify(updated));
+}
+
+const DAILY_REWARD_AMOUNT = 5;
+const ONE_DAY = 24 * 60 * 60 * 1000;
+
+export async function claimDailyReward(): Promise<boolean> {
+  const data = await loadGameData();
+  const now = Date.now();
+
+  if (data.lastDailyReward && now - data.lastDailyReward < ONE_DAY) {
+    return false; // Already claimed
+  }
+
+  await saveGameData({
+    totalCoins: data.totalCoins + DAILY_REWARD_AMOUNT,
+    lastDailyReward: now,
+  });
+
+  return true;
 }

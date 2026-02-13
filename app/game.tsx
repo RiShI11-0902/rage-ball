@@ -18,6 +18,15 @@ import { createWorld, tickWorld, respawnAtCheckpoint, restartLevel } from '@/gam
 import { loadGameData, saveGameData } from '@/lib/gameStorage';
 import Colors from '@/constants/colors';
 
+import {
+  AdEventType,
+  RewardedAdEventType,
+  TestIds,
+} from 'react-native-google-mobile-ads';
+
+import { reviveAd } from '../service/adService';
+import { RewardedAd } from 'react-native-google-mobile-ads';
+
 const SpikeView = React.memo(function SpikeView({ x, y, w, h, onCeiling }: { x: number; y: number; w: number; h: number; onCeiling: boolean }) {
   if (onCeiling) {
     return (
@@ -66,6 +75,70 @@ export default function GameScreen() {
   const levelNum = parseInt(lp || '1', 10);
   const { width: vw, height: vh } = useWindowDimensions();
   const insets = useSafeAreaInsets();
+  const MAX_REVIVES = 3;
+
+  const [reviveCount, setReviveCount] = useState(0);
+  const [reviveLoaded, setReviveLoaded] = useState(false);
+  const [playerDead, setPlayerDead] = useState(false);
+
+  const handleReviveSuccess = () => {
+    setReviveCount(prev => prev + 1);   // increase revive count
+    setPlayerDead(false);              // hide revive modal
+
+    handleCheckpoint();                // 🔥 respawn at checkpoint
+  };
+
+  const [reviveAd, setReviveAd] = useState<RewardedAd | null>(null);
+  const reviveAdRef = useRef<RewardedAd | null>(null);
+
+  useEffect(() => {
+    const ad = RewardedAd.createForAdRequest(
+      __DEV__ ? TestIds.REWARDED : 'ca-app-pub-5389127810324493/2422380988',
+      { requestNonPersonalizedAdsOnly: true }
+    );
+
+    const loadListener = ad.addAdEventListener(
+      RewardedAdEventType.LOADED,
+      () => {
+        setReviveLoaded(true);
+      }
+    );
+
+    const rewardListener = ad.addAdEventListener(
+      RewardedAdEventType.EARNED_REWARD,
+      () => {
+        handleReviveSuccess();
+      }
+    );
+
+    const closeListener = ad.addAdEventListener(
+      AdEventType.CLOSED,
+      () => {
+        setReviveLoaded(false);
+        ad.load(); // ✅ reload SAME ad
+      }
+    );
+
+    const errorListener = ad.addAdEventListener(
+      AdEventType.ERROR,
+      (error) => {
+        setReviveLoaded(false);
+        ad.load(); // retry automatically
+      }
+    );
+
+    ad.load(); // initial load
+
+    // store ad globally if needed
+    reviveAdRef.current = ad;
+
+    return () => {
+      loadListener();
+      rewardListener();
+      closeListener();
+      errorListener();
+    };
+  }, []);
 
   const topInset = Platform.OS === 'web' ? 67 : insets.top;
   const bottomInset = Platform.OS === 'web' ? 34 : insets.bottom;
@@ -111,6 +184,8 @@ export default function GameScreen() {
           w.cameraX = Math.max(0, Math.min(w.cameraX, w.levelLength - gameWidth));
 
           if (res.coinsGained > 0) {
+            w.coinsCollected += res.coinsGained;   // 🔥 THIS WAS MISSING
+
             totalCoinsRef.current += res.coinsGained;
             Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
           }
@@ -187,6 +262,13 @@ export default function GameScreen() {
   const obstacleWarning = (config.spikeChance > 0 || config.sawChance > 0)
     ? (hasWarnings ? modDesc + '\nWatch for spikes & saws!' : 'Watch for spikes & saws!')
     : modDesc;
+
+  const showReviveAd = () => {
+
+    if (reviveLoaded && reviveCount < MAX_REVIVES) {
+      reviveAdRef.current?.show();
+    }
+  };
 
   return (
     <View style={styles.container}>
@@ -350,15 +432,16 @@ export default function GameScreen() {
                 <Ionicons name="refresh" size={18} color="#FFF" />
                 <Text style={styles.retryText}>RETRY</Text>
               </Pressable>
-              {w.lastCheckpoint && (
+              {w.lastCheckpoint && reviveCount < 3 ? (
                 <Pressable
                   style={({ pressed }) => [styles.cpBtn, pressed && { opacity: 0.7 }]}
-                  onPress={handleCheckpoint}
+                  onPress={showReviveAd}
                 >
                   <Ionicons name="flag" size={16} color={Colors.success} />
-                  <Text style={styles.cpText}>CHECKPOINT</Text>
+                  <Text>Revives Left: {MAX_REVIVES - reviveCount}</Text>
+                  <Text style={styles.cpText}>Watch Ad to Revive</Text>
                 </Pressable>
-              )}
+              ) : ""}
             </View>
           </View>
         </View>
@@ -468,7 +551,7 @@ const styles = StyleSheet.create({
     position: 'absolute',
     left: 0,
     right: 0,
-    flexDirection: 'row',
+    flexDirection: 'row-reverse',
     justifyContent: 'space-between',
     paddingHorizontal: 20,
     alignItems: 'flex-end',

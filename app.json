@@ -4,12 +4,12 @@
     "slug": "rage-ball",
     "version": "1.0.0",
     "orientation": "landscape",
-    "icon": "./assets/images/icon.png",
+    "icon": "./assets/images/appicon.png",
     "scheme": "rageball",
     "userInterfaceStyle": "dark",
     "newArchEnabled": true,
     "splash": {
-      "image": "./assets/images/splash-icon.png",
+      "image": "./assets/images/appicon.png",
       "resizeMode": "contain",
       "backgroundColor": "#0B0E18"
     },
@@ -21,11 +21,14 @@
       "package": "com.rageball",
       "adaptiveIcon": {
         "backgroundColor": "#0B0E18",
-        "foregroundImage": "./assets/images/icon.png"
+        "foregroundImage": "./assets/images/appicon.png"
       }
     },
+    "config": {
+      "googleMobileAdsAppId": "ca-app-pub-5389127810324493~2202162785"
+    },
     "web": {
-      "favicon": "./assets/images/favicon.png"
+      "favicon": "./assets/images/appicon.png"
     },
     "plugins": [
       [
@@ -34,12 +37,26 @@
           "origin": "https://replit.com/"
         }
       ],
+      [
+        "react-native-google-mobile-ads",
+        {
+          "androidAppId": "ca-app-pub-5389127810324493~2202162785"
+        }
+      ],
       "expo-font",
       "expo-web-browser"
     ],
     "experiments": {
       "typedRoutes": true,
       "reactCompiler": true
+    },
+    "extra": {
+      "router": {
+        "origin": "https://replit.com/"
+      },
+      "eas": {
+        "projectId": "f8240080-4598-4feb-a857-7c0da599437b"
+      }
     }
   }
 }

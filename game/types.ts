@@ -1,3 +1,5 @@
+import { string } from "zod";
+
 export const PLAYER_SIZE = 30;
 export const PLATFORM_HEIGHT = 14;
 export const GRAVITY = 1400;
@@ -36,8 +38,12 @@ export interface PlatformData {
   moving: boolean;
   moveMinY: number;
   moveMaxY: number;
+  moveMinX:number;
+  moveMaxX:number;
   moveSpeed: number;
   moveDir: number;
+  moveAxis?: string;
+
 }
 
 export interface SpikeData {
@@ -47,6 +53,7 @@ export interface SpikeData {
   width: number;
   height: number;
   onCeiling: boolean;
+  
 }
 
 export interface SawData {
@@ -122,6 +129,7 @@ export interface LevelConfig {
   sawChance: number;
   movingPlatformChance: number;
   ceilingSpikeChance: number;
+  temporaryGroundChance?: number
 }
 
 export interface LevelData {
@@ -135,6 +143,7 @@ export interface LevelData {
 }
 
 export interface GameWorld {
+  // world: { x: number; y: number; prevX: number; prevY: number; vx: number; vy: number; grounded: false; alive: true; expression: "idle"; };
   player: PlayerState;
   platforms: PlatformData[];
   coins: CoinData[];
@@ -167,12 +176,43 @@ export interface Skin {
 }
 
 export const SKINS: Skin[] = [
+  // ─── FREE ──────────────────────────────
   { id: 'default', name: 'Classic', color: '#FF6B35', price: 0 },
-  { id: 'fire', name: 'Fire', color: '#FF2D2D', price: 50 },
-  { id: 'ice', name: 'Ice', color: '#44DDFF', price: 75 },
-  { id: 'neon', name: 'Neon', color: '#39FF14', price: 100 },
-  { id: 'royal', name: 'Royal', color: '#9B59FF', price: 150 },
-  { id: 'gold', name: 'Gold', color: '#FFD700', price: 200 },
-  { id: 'shadow', name: 'Shadow', color: '#4A4A4A', price: 250 },
-  { id: 'bubble', name: 'Bubble', color: '#FF69B4', price: 300 },
+
+  // ─── CHEAP / BASIC (20–40) ─────────────
+  { id: 'fire', name: 'Fire', color: '#FF2D2D', price: 20 },
+  { id: 'ice', name: 'Ice', color: '#44DDFF', price: 20 },
+  { id: 'grass', name: 'Grass', color: '#2ECC71', price: 20 },
+  { id: 'sun', name: 'Sun', color: '#F1C40F', price: 20 },
+
+  { id: 'aqua', name: 'Aqua', color: '#1ABC9C', price: 40 },
+  { id: 'sky', name: 'Sky', color: '#74B9FF', price: 40 },
+  { id: 'mint', name: 'Mint', color: '#55EFC4', price: 40 },
+
+  // ─── NEON / GLOW VIBES (60–120) ─────────
+  { id: 'neon-green', name: 'Neon Green', color: '#39FF14', price: 60 },
+  { id: 'neon-pink', name: 'Neon Pink', color: '#FF2EFF', price: 60 },
+  { id: 'neon-blue', name: 'Neon Blue', color: '#00E5FF', price: 60 },
+
+  { id: 'electric', name: 'Electric', color: '#00FFFF', price: 120 },
+  { id: 'toxic', name: 'Toxic', color: '#B6FF00', price: 120 },
+
+  // ─── ELEMENT BALLS (200–350) ────────────
+  { id: 'fireball', name: 'Fire Ball', color: '#FF4500', price: 200 },
+  { id: 'iceball', name: 'Ice Ball', color: '#AEEFFF', price: 200 },
+  { id: 'thunderball', name: 'Thunder Ball', color: '#F9CA24', price: 250 },
+  { id: 'poisonball', name: 'Poison Ball', color: '#6AB04C', price: 250 },
+  { id: 'lava', name: 'Lava Core', color: '#E17055', price: 350 },
+
+  // ─── DARK / RARE (400–600) ──────────────
+  { id: 'shadow', name: 'Shadow', color: '#2D3436', price: 400 },
+  { id: 'smoke', name: 'Smoke', color: '#636E72', price: 400 },
+  { id: 'blood', name: 'Blood Core', color: '#B71540', price: 500 },
+
+  // ─── LEGENDARY / FLEX (700–800) ─────────
+  { id: 'royal', name: 'Royal Orb', color: '#9B59FF', price: 700 },
+  { id: 'galaxy', name: 'Galaxy Core', color: '#6C5CE7', price: 750 },
+  { id: 'gold', name: 'Golden Core', color: '#FFD700', price: 800 },
+  { id: 'diamond', name: 'Diamond Core', color: '#81ECEC', price: 800 },
 ];
+
