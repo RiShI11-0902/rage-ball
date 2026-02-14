@@ -16,15 +16,14 @@ const ADVANCED_NAMES = [
   "Shattered Reflex",
   "Final Descent",
 ];
-
 const NO_MOD: Modifiers = {
   temporaryGround: false,
   jumpDelay: 0,
   noFloor: false,
   controlsRemapped: false,
   controlMap: { leftAction: "left", rightAction: "right", jumpAction: "jump" },
-};
 
+};
 const LEVELS: LevelConfig[] = [
   {
     id: 1,
@@ -417,50 +416,50 @@ export function hasActiveModifiers(m: Modifiers): boolean {
   );
 }
 
-function generateAdvancedLevels(startId: number, count: number): LevelConfig[] {
-  const levels: LevelConfig[] = [];
+// function generateAdvancedLevels(startId: number, count: number): LevelConfig[] {
+//   const levels: LevelConfig[] = [];
 
-  for (let i = 0; i < count; i++) {
-    const id = startId + i;
+//   for (let i = 0; i < count; i++) {
+//     const id = startId + i;
 
-    const difficulty = i / count; // 0 → 1 scaling
+//     const difficulty = i / count; // 0 → 1 scaling
 
-    levels.push({
-      id,
-      name: `Chaos ${id}`,
-      length: 3000 + i * 200,
+//     levels.push({
+//       id,
+//       name: `Chaos ${id}`,
+//       length: 3000 + i * 200,
 
-      modifiers: {
-        temporaryGround: difficulty > 0.2,
-        jumpDelay: difficulty > 0.4 ? 0.15 + difficulty * 0.2 : 0,
-        noFloor: difficulty > 0.3,
-        controlsRemapped: difficulty > 0.6,
-        controlMap: {
-          leftAction: difficulty > 0.6 ? "right" : "left",
-          rightAction: difficulty > 0.6 ? "left" : "right",
-          jumpAction: "jump",
-        },
-      },
+//       modifiers: {
+//         temporaryGround: difficulty > 0.2,
+//         jumpDelay: difficulty > 0.4 ? 0.15 + difficulty * 0.2 : 0,
+//         noFloor: difficulty > 0.3,
+//         controlsRemapped: difficulty > 0.6,
+//         controlMap: {
+//           leftAction: difficulty > 0.6 ? "right" : "left",
+//           rightAction: difficulty > 0.6 ? "left" : "right",
+//           jumpAction: "jump",
+//         },
+//       },
 
-      minGap: 70 + difficulty * 20,
-      maxGap: 120 + difficulty * 40,
+//       minGap: 70 + difficulty * 20,
+//       maxGap: 120 + difficulty * 40,
 
-      minPlatformWidth: 60 - difficulty * 15,
-      maxPlatformWidth: 110 - difficulty * 25,
+//       minPlatformWidth: 60 - difficulty * 15,
+//       maxPlatformWidth: 110 - difficulty * 25,
 
-      verticalVariation: 50 + difficulty * 20,
+//       verticalVariation: 50 + difficulty * 20,
 
-      coinChance: 0.5 - difficulty * 0.2,
-      checkpointCount: difficulty > 0.7 ? 1 : 2,
+//       coinChance: 0.5 - difficulty * 0.2,
+//       checkpointCount: difficulty > 0.7 ? 1 : 2,
 
-      spikeChance: 0.3 + difficulty * 0.5,
-      sawChance: 0.2 + difficulty * 0.5,
-      movingPlatformChance: 0.2 + difficulty * 0.5,
-      ceilingSpikeChance: 0.05 + difficulty * 0.45,
+//       spikeChance: 0.3 + difficulty * 0.5,
+//       sawChance: 0.2 + difficulty * 0.5,
+//       movingPlatformChance: 0.2 + difficulty * 0.5,
+//       ceilingSpikeChance: 0.05 + difficulty * 0.45,
 
-      temporaryGroundChance: difficulty > 0.3 ? 0.3 + difficulty * 0.3 : 0,
-    });
-  }
+//       temporaryGroundChance: difficulty > 0.3 ? 0.3 + difficulty * 0.3 : 0,
+//     });
+//   }
 
-  return levels;
-}
+//   return levels;
+// }

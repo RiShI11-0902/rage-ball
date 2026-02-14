@@ -44,25 +44,7 @@ export default function MenuScreen() {
   const [claimedToday, setClaimedToday] = useState(false);
   const [timeLeft, setTimeLeft] = useState<string>("");
 
-  // const handleClaimDaily = async () => {
-  //   const data = await loadGameData();
 
-  //   const today = new Date().toDateString();
-  //   const lastClaim = data.lastDailyReward
-  //     ? new Date(data.lastDailyReward).toDateString()
-  //     : null;
-
-  //   if (lastClaim === today) {
-  //     return; // already claimed today
-  //   }
-
-
-  //   if (adLoaded) {
-  //     coinsAd.show();
-  //   } else {
-  //     coinsAd.load();
-  //   }
-  // };
   const checkDailyStatus = async () => {
     const data = await loadGameData();
 
@@ -188,13 +170,6 @@ export default function MenuScreen() {
       return () => clearInterval(interval);
     }, [])
   );
-
-
-  // useFocusEffect(
-  //   useCallback(() => {
-  //     loadGameData().then(setData);
-  //   }, [])
-  // );
 
   useEffect(() => {
     bounceY.value = withRepeat(

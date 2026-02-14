@@ -77,6 +77,7 @@ export default function GameScreen() {
   const insets = useSafeAreaInsets();
   const MAX_REVIVES = 3;
 
+
   const [reviveCount, setReviveCount] = useState(0);
   const [reviveLoaded, setReviveLoaded] = useState(false);
   const [playerDead, setPlayerDead] = useState(false);
@@ -154,6 +155,13 @@ export default function GameScreen() {
   const [, tick] = useState(0);
   const [ready, setReady] = useState(false);
   const currentLevelRef = useRef(levelNum);
+  const LEVEL_TIME = 3 * 60; // 4 minutes in seconds
+  // /currentLevelRef.current >= 16 && currentLevelRef.current <= 20;
+  const isTimedLevel = currentLevelRef.current >= 16;
+  const levelStartTimeRef = useRef<number | null>(null);
+
+  const [timeLeft, setTimeLeft] = useState(LEVEL_TIME);
+
 
   useEffect(() => {
     loadGameData().then(gd => {
@@ -175,6 +183,21 @@ export default function GameScreen() {
       const dt = Math.min((now - lastTimeRef.current) / 1000, 0.033);
       lastTimeRef.current = now;
       const w = worldRef.current;
+      if (w && w.status === 'playing') {
+        if (isTimedLevel && levelStartTimeRef.current === null) {
+          levelStartTimeRef.current = Date.now();
+        }
+        if (isTimedLevel && levelStartTimeRef.current !== null) {
+          const elapsed = Math.floor((Date.now() - levelStartTimeRef.current) / 1000);
+          const remaining = LEVEL_TIME - elapsed;
+
+          setTimeLeft(Math.max(0, remaining));
+
+          if (remaining <= 0) {
+            w.status = 'dead';
+          }
+        }
+      }
       if (w) {
         if (w.status === 'playing' || w.status === 'warning' || w.status === 'dead') {
           const res = tickWorld(w, inputRef.current, dt);
@@ -195,6 +218,7 @@ export default function GameScreen() {
           if (res.completed) {
             Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
             saveProgress(true);
+            setTimeLeft(LEVEL_TIME);
           }
         }
       }
@@ -205,6 +229,7 @@ export default function GameScreen() {
     animRef.current = requestAnimationFrame(loop);
     return () => cancelAnimationFrame(animRef.current);
   }, [ready, gameWidth]);
+
 
   const saveProgress = async (completed: boolean) => {
     const w = worldRef.current;
@@ -221,6 +246,8 @@ export default function GameScreen() {
   const handleRetry = useCallback(() => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
     const config = getLevelConfig(currentLevelRef.current);
+    levelStartTimeRef.current = null;  // ✅ reset timer
+    setTimeLeft(LEVEL_TIME);
     if (worldRef.current) restartLevel(worldRef.current, config);
   }, []);
 
@@ -232,6 +259,8 @@ export default function GameScreen() {
   const handleNextLevel = useCallback(() => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
     currentLevelRef.current += 1;
+    levelStartTimeRef.current = null;
+    setTimeLeft(LEVEL_TIME);
     const config = getLevelConfig(currentLevelRef.current);
     worldRef.current = createWorld(config, gameHeight, skinColorRef.current);
   }, [gameHeight]);
@@ -371,6 +400,21 @@ export default function GameScreen() {
           <Ionicons name="star" size={12} color={Colors.gold} />
           <Text style={styles.hudValue}>{w.coinsCollected}</Text>
         </View>
+        {isTimedLevel && (
+          <View style={styles.hudPill}>
+            <Ionicons name="time-outline" size={12} color={Colors.warning} />
+            <Text style={styles.hudValue}>
+              {Math.floor(timeLeft / 60)
+                .toString()
+                .padStart(2, "0")}
+              :
+              {(timeLeft % 60)
+                .toString()
+                .padStart(2, "0")}
+            </Text>
+          </View>
+        )}
+
       </View>
 
       <Pressable
@@ -380,6 +424,8 @@ export default function GameScreen() {
         <Ionicons name="close" size={20} color={Colors.text} />
       </Pressable>
 
+
+      {/* Play Buttons */}
       <View style={[styles.controls, { bottom: bottomInset + 10 }]}>
         <View style={styles.dpad}>
           <Pressable
