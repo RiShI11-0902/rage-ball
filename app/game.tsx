@@ -155,7 +155,7 @@ export default function GameScreen() {
   const [, tick] = useState(0);
   const [ready, setReady] = useState(false);
   const currentLevelRef = useRef(levelNum);
-  const LEVEL_TIME = 3 * 60; // 4 minutes in seconds
+  const LEVEL_TIME = currentLevelRef.current >= 16 && currentLevelRef.current <= 19  ? 3 * 60 : 4 * 60; // 3 minutes for 16 to 19 4 min for 20th level
   // /currentLevelRef.current >= 16 && currentLevelRef.current <= 20;
   const isTimedLevel = currentLevelRef.current >= 16;
   const levelStartTimeRef = useRef<number | null>(null);
